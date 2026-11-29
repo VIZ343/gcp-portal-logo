@@ -6,7 +6,8 @@ const INTRO_CLASS = 'intro-play';
 const LOOP_CLASS = 'loop-play';
 const LOOP_INTERVAL = 30000;
 const LOOP_DURATION = 3200;
-const INTRO_DURATION = 2400;
+// Último fin de animación de entrada: anillo central (delay 0.94s + 1.1s).
+const INTRO_DURATION = 2040;
 
 let loopIntervalId = null;
 let loopTimeoutId = null;
@@ -35,16 +36,20 @@ function scheduleLoop() {
   loopIntervalId = setInterval(triggerLoop, LOOP_INTERVAL);
 }
 
+// Al terminar la entrada se pasa de inmediato a la suspensión.
+// INTRO_CLASS se conserva: sus animaciones quedan en el estado final y el texto sigue visible.
+function startLoopAfterIntro() {
+  triggerLoop();
+  scheduleLoop();
+}
+
 function replayIntro() {
   clearTimers();
   svg.classList.remove(INTRO_CLASS, LOOP_CLASS);
   void svg.getBoundingClientRect();
   svg.classList.add(INTRO_CLASS);
 
-  introTimeoutId = setTimeout(() => {
-    svg.classList.remove(INTRO_CLASS);
-    scheduleLoop();
-  }, INTRO_DURATION);
+  introTimeoutId = setTimeout(startLoopAfterIntro, INTRO_DURATION);
 }
 
 replayIntroBtn.addEventListener('click', replayIntro);
@@ -54,9 +59,6 @@ window.addEventListener('beforeunload', clearTimers);
 
 // Initial flow
 window.addEventListener('load', () => {
-  // Let the intro finish, then keep the text static and trigger the recurring logo loop.
-  introTimeoutId = setTimeout(() => {
-    svg.classList.remove(INTRO_CLASS);
-    scheduleLoop();
-  }, INTRO_DURATION);
+  // Entrada, luego suspensión inmediata y repetición cada 30 s. El texto permanece en su lugar.
+  introTimeoutId = setTimeout(startLoopAfterIntro, INTRO_DURATION);
 });
